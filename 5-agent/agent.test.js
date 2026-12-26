@@ -4,11 +4,9 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { loadTools } from "./load-tools.js";
+import { existsSync, readdirSync } from "node:fs";
+import { tools } from "./load-tools.js";
 import { runAgent } from "./agent-loop.js";
-
-const tools = await loadTools();
 
 // ---- Helpers to build fake model replies ----
 
@@ -47,18 +45,29 @@ function toolResults(messages) {
 
 // ---- Every tool in tools/ ----
 
+// Tool files, without the ones that start with _ (the template and helpers).
+const toolFiles = readdirSync(new URL("./tools/", import.meta.url)).filter(
+  (file) => file.endsWith(".js") && !file.startsWith("_"),
+);
+const listedNames = tools.map((tool) => tool.definition.function.name);
+
+for (const file of toolFiles) {
+  test("tool " + file + ": is in the list in load-tools.js", () => {
+    const name = file.replace(".js", "");
+    assert.ok(listedNames.includes(name), "import " + file + " in load-tools.js and add it to the list (the tool name must match the file name)");
+  });
+}
+
 for (const tool of tools) {
-  test("tool " + tool.file + ": has a definition and a run function", () => {
-    assert.ok(tool.definition, "export a definition");
+  test("tool " + tool.definition.function.name + ": has a definition and a run function", () => {
     assert.equal(tool.definition.type, "function");
-    assert.equal(tool.definition.function.name + ".js", tool.file, "the name must match the file name");
     assert.ok(tool.definition.function.description, "write a description");
     assert.equal(typeof tool.run, "function", "export a run function");
   });
 }
 
 test("calculator works", () => {
-  const calculator = tools.find((tool) => tool.file === "calculator.js");
+  const calculator = tools.find((tool) => tool.definition.function.name === "calculator");
   assert.equal(calculator.run({ a: 12, b: 8, operation: "multiply" }), "96");
   assert.match(calculator.run({ a: 1, b: 0, operation: "divide" }), /^Error/);
 });

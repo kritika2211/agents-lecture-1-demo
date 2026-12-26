@@ -4,7 +4,7 @@
 import { callLLM } from "../llm.js";
 
 // messages: the conversation so far.
-// tools: the list that load-tools.js gives back.
+// tools: the list from load-tools.js.
 // callModel: the model to ask. Normally callLLM. The tests swap in a fake one.
 // Gives back the model's final answer as text.
 export async function runAgent(messages, tools, callModel = callLLM) {

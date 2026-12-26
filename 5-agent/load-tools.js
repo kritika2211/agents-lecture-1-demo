@@ -1,19 +1,13 @@
-// Loads every tool in the tools/ folder, so you never edit a list by hand.
-// Files that start with _ are skipped: _template.js and helpers are not tools.
+// THE LIST OF TOOLS the agent can use.
+//
+// Every tool file exports two things (the same two halves as list_files in demo 4):
+//   definition -> the menu card the model reads
+//   run(input) -> the function OUR code runs
+//
+// Made a new tool file in tools/? Import it here, and add it to the list.
 
-import { readdirSync } from "node:fs";
+import * as calculator from "./tools/calculator.js";
 
-export async function loadTools() {
-  const toolsFolder = new URL("./tools/", import.meta.url); // tools/ next to this file
-  const tools = [];
-
-  for (const file of readdirSync(toolsFolder)) {
-    if (!file.endsWith(".js") || file.startsWith("_")) {
-      continue; // not a tool, skip it
-    }
-    const tool = await import("./tools/" + file); // gives { definition, run }
-    tools.push({ file: file, definition: tool.definition, run: tool.run });
-  }
-
-  return tools;
-}
+export const tools = [
+  calculator,
+];

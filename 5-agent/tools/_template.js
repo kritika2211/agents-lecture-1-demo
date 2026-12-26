@@ -1,5 +1,6 @@
 // COPY THIS FILE to tools/<tool_name>.js, e.g. tools/roll_dice.js.
 // The file name must match the name in the definition.
+// Then add your tool to the list in load-tools.js.
 
 // Half 1: the menu card. This is the only part the model sees,
 // so say clearly WHAT the tool does and WHEN to use it.

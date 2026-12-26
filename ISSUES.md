@@ -24,7 +24,7 @@ Follow the steps in [CONTRIBUTING.md](CONTRIBUTING.md): fork, branch, run `npm r
 5-agent/
 ├── agent.js          ← the program you run: system prompt + chat loop        (Tasks 6, 7)
 ├── agent-loop.js     ← the loop: ask → run tools → repeat until done         (Tasks 1–5)
-├── load-tools.js     ← loads every file in tools/ automatically
+├── load-tools.js     ← the list of tools the agent can use
 ├── agent.test.js     ← automatic checks (npm run 5-test)
 ├── notes/            ← the only folder the note tools may touch              (Tasks 15, 16)
 └── tools/
@@ -45,7 +45,7 @@ export function run(input) {
 } // the code YOUR program runs
 ```
 
-You never edit a shared list. Drop a new file into `tools/`, and `load-tools.js` picks it up.
+To add a tool: make the file in `tools/`, then import it in `load-tools.js` and add it to the list. `npm run 5-test` tells you if you forgot.
 
 ---
 
@@ -182,7 +182,7 @@ These change `agent-loop.js` and `agent.js`. They are the **most important** tas
 
 ## Part B: Tools with no API key (pick any 3)
 
-Copy `tools/_template.js` to `tools/<tool_name>.js` for each one.
+Copy `tools/_template.js` to `tools/<tool_name>.js` for each one, then add it to `load-tools.js`.
 **Golden rule:** the model only reads your `definition`, so write a **clear description**.
 
 ### Task 8: `get_current_time`

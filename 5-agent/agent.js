@@ -1,10 +1,8 @@
 // THE PROGRAM YOU RUN.   npm run 5 -- "What is 347 times 89?"
 // Task 6 adds a system prompt. Task 7 turns this into a chat that remembers.
 
-import { loadTools } from "./load-tools.js";
+import { tools } from "./load-tools.js";
 import { runAgent } from "./agent-loop.js";
-
-const tools = await loadTools();
 
 // Everything typed after "npm run 5 --" is the question.
 const question = process.argv.slice(2).join(" ");
