@@ -257,7 +257,7 @@ Copy `tools/_template.js` to `tools/<tool_name>.js` for each one, then add it to
 **Concept:** The first tool with **state**. The array lives _outside_ `run()`, so it survives between calls during a chat.
 **Inputs:** `action` (enum: `add, list, remove`), `item` (for add), `number` (for remove, starting at 1)
 **Hints:** `items.push(...)`, `items.map((t, i) => ...)`, `items.splice(number - 1, 1)`. Check the number is in range.
-**Test with:** `npm run 5`, then `Add buy milk and call mom to my list`, then `What's on my list?`, then `Remove item 1`
+**Test with:** (needs the chat from Task 7) `npm run 5`, then `Add buy milk and call mom to my list`, then `What's on my list?`, then `Remove item 1`
 **Done when:** the list updates correctly across turns.
 
 ---
