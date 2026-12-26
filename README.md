@@ -91,8 +91,15 @@ uses many tools, recovers from mistakes and remembers the chat.
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to work on a task: fork, branch, run the checks, open a PR, comment `Done:` |
 | [`5-agent/`](5-agent) | The starter code you change |
 
-Everyone does Tasks 1 to 7 (the agent itself). Then pick 3 tools from Tasks 8 to 16 and
-2 from Tasks 17 to 20.
+Which tasks to do:
+
+| Part | Tasks | What | How many |
+|---|---|---|---|
+| A | 1–7 | Agent concepts: the loop, errors, system prompt, chat | **All 7** |
+| B | 8–16 | Tools with no API key | **Pick any 3** |
+| C | 17–20 | Tools that call real APIs | **Pick any 2** |
+
+Each issue has a `Part A`, `Part B` or `Part C` label. Click one on the issues page to see only that part.
 
 | Command | What it does |
 |---|---|
