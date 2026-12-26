@@ -2,6 +2,18 @@
 
 The 20 agent tasks are listed in [ISSUES.md](ISSUES.md). Each task is also a GitHub issue on this repo, named `Task N: ...`. GitHub's own issue number is different, so go by the Task number.
 
+## Which tasks to do
+
+| Part | Tasks | What | How many |
+|---|---|---|---|
+| A | 1–7 | Agent concepts: the loop, errors, system prompt, chat | **All 7** |
+| B | 8–16 | Tools with no API key | **Pick any 3** |
+| C | 17–20 | Tools that call real APIs | **Pick any 2** |
+
+Each issue has a `Part A`, `Part B` or `Part C` label. Click one on the issues page to see only that part.
+
+## Steps for each task
+
 1. **Fork** this repo on GitHub, then clone your fork.
 2. **Sync your fork** before every new task (the **Sync fork** button on GitHub), so you start from the latest class code.
 3. Make a new branch for the task, named after its number:
