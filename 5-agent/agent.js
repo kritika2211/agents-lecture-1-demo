@@ -5,15 +5,16 @@ import { loadTools } from "./load-tools.js";
 import { runAgent } from "./agent-loop.js";
 
 const tools = await loadTools();
-console.log("Tools: " + tools.map((t) => t.definition.function.name).join(", "));
 
+// Everything typed after "npm run 5 --" is the question.
 const question = process.argv.slice(2).join(" ");
-if (!question) {
+if (question === "") {
   console.log('Ask a question: npm run 5 -- "What is 347 times 89?"');
   process.exit();
 }
 
-// TODO Task 6: start this list with a { role: "system" } message.
+// TODO Task 6: put a { role: "system" } message first in this list.
 const messages = [{ role: "user", content: question }];
+
 const answer = await runAgent(messages, tools);
 console.log("\n" + answer);

@@ -1,6 +1,6 @@
 // AUTOMATIC CHECKS.   npm run 5-test
-// No model needed: a fake model gives back replies we wrote in advance.
-// The "Task N" tests fail until you finish that task. That is expected.
+// No real model needed: a fake model gives back replies we wrote in advance.
+// Each "Task N" test fails until you finish that task. That is expected.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -10,111 +10,157 @@ import { runAgent } from "./agent-loop.js";
 
 const tools = await loadTools();
 
-// A fake tool call, shaped like the ones the real model sends.
-function call(id, name, args) {
-  const text = typeof args === "string" ? args : JSON.stringify(args);
-  return { id, type: "function", function: { name, arguments: text } };
+// ---- Helpers to build fake model replies ----
+
+// One tool request, shaped like the ones the real model sends.
+function toolCall(id, name, input) {
+  return { id: id, type: "function", function: { name: name, arguments: JSON.stringify(input) } };
 }
 
-// A fake model: gives back the next reply from the list on each call.
+// A reply where the model asks for tools.
+function askForTools(toolCalls) {
+  return { role: "assistant", content: null, tool_calls: toolCalls };
+}
+
+// A reply where the model just answers.
+function finalAnswer(text) {
+  return { role: "assistant", content: text };
+}
+
+// A fake model. Each call gives back the next reply in the list.
+// When the list runs out, it keeps giving back the last one.
+// model.calls counts how many times it was asked.
 function fakeModel(replies) {
-  const model = async () => {
-    model.calls++;
-    return replies[Math.min(model.calls - 1, replies.length - 1)];
-  };
+  async function model() {
+    const reply = replies[Math.min(model.calls, replies.length - 1)];
+    model.calls = model.calls + 1;
+    return reply;
+  }
   model.calls = 0;
   return model;
 }
-const answer = (content) => ({ role: "assistant", content });
-const asks = (...toolCalls) => ({ role: "assistant", content: null, tool_calls: toolCalls });
-const toolMessages = (messages) => messages.filter((m) => m.role === "tool");
 
-// ---- Every tool ----
+// The tool results that runAgent added to the conversation.
+function toolResults(messages) {
+  return messages.filter((message) => message.role === "tool");
+}
+
+// ---- Every tool in tools/ ----
+
 for (const tool of tools) {
-  test(`tool ${tool.file}: has a definition and a run function`, () => {
-    assert.equal(tool.definition?.type, "function");
+  test("tool " + tool.file + ": has a definition and a run function", () => {
+    assert.ok(tool.definition, "export a definition");
+    assert.equal(tool.definition.type, "function");
     assert.equal(tool.definition.function.name + ".js", tool.file, "the name must match the file name");
     assert.ok(tool.definition.function.description, "write a description");
-    assert.equal(typeof tool.run, "function");
+    assert.equal(typeof tool.run, "function", "export a run function");
   });
 }
 
 test("calculator works", () => {
-  const calculator = tools.find((t) => t.file === "calculator.js");
+  const calculator = tools.find((tool) => tool.file === "calculator.js");
   assert.equal(calculator.run({ a: 12, b: 8, operation: "multiply" }), "96");
   assert.match(calculator.run({ a: 1, b: 0, operation: "divide" }), /^Error/);
 });
 
 // ---- The agent loop ----
+
 test("Task 1: keeps looping until the model answers", async () => {
   const model = fakeModel([
-    asks(call("1", "calculator", { a: 12, b: 8, operation: "multiply" })),
-    asks(call("2", "calculator", { a: 96, b: 50, operation: "add" })),
-    answer("146"),
+    askForTools([toolCall("1", "calculator", { a: 12, b: 8, operation: "multiply" })]),
+    askForTools([toolCall("2", "calculator", { a: 96, b: 50, operation: "add" })]),
+    finalAnswer("146"),
   ]);
   const messages = [{ role: "user", content: "(12 x 8) + 50?" }];
-  assert.equal(await runAgent(messages, tools, model), "146");
+
+  const answer = await runAgent(messages, tools, model);
+
+  assert.equal(answer, "146");
   assert.equal(model.calls, 3);
 });
 
 test("Task 1: stops after MAX_STEPS", async () => {
-  const model = fakeModel([asks(call("1", "calculator", { a: 1, b: 1, operation: "add" }))]);
-  const result = await runAgent([{ role: "user", content: "loop forever" }], tools, model);
-  assert.equal(typeof result, "string", "give back a message when the limit is reached");
-  assert.ok(model.calls <= 6, `the model was called ${model.calls} times`);
+  // This model asks for a tool every time, forever.
+  const model = fakeModel([
+    askForTools([toolCall("1", "calculator", { a: 1, b: 1, operation: "add" })]),
+  ]);
+  const messages = [{ role: "user", content: "loop forever" }];
+
+  const answer = await runAgent(messages, tools, model);
+
+  assert.equal(typeof answer, "string", "give back a message when the limit is reached");
+  assert.ok(model.calls <= 6, "the model was called " + model.calls + " times");
 });
 
 test("Task 2: runs every tool call in one reply", async () => {
   const model = fakeModel([
-    asks(
-      call("a", "calculator", { a: 5, b: 3, operation: "add" }),
-      call("b", "calculator", { a: 6, b: 7, operation: "multiply" }),
-    ),
-    answer("8 and 42"),
+    askForTools([
+      toolCall("a", "calculator", { a: 5, b: 3, operation: "add" }),
+      toolCall("b", "calculator", { a: 6, b: 7, operation: "multiply" }),
+    ]),
+    finalAnswer("8 and 42"),
   ]);
   const messages = [{ role: "user", content: "5+3 and 6*7?" }];
+
   await runAgent(messages, tools, model);
-  const results = toolMessages(messages);
-  assert.deepEqual(results.map((m) => m.tool_call_id), ["a", "b"]);
-  assert.deepEqual(results.map((m) => m.content), ["8", "42"]);
+
+  const results = toolResults(messages);
+  assert.equal(results.length, 2, "one tool result for each tool call");
+  assert.equal(results[0].tool_call_id, "a");
+  assert.equal(results[0].content, "8");
+  assert.equal(results[1].tool_call_id, "b");
+  assert.equal(results[1].content, "42");
 });
 
 test("Task 3: a tool that doesn't exist gives an error, not a crash", async () => {
-  const model = fakeModel([asks(call("1", "fly_to_moon", {})), answer("Sorry")]);
+  const model = fakeModel([askForTools([toolCall("1", "fly_to_moon", {})]), finalAnswer("Sorry")]);
   const messages = [{ role: "user", content: "Fly me to the moon" }];
+
   await runAgent(messages, tools, model);
-  const [result] = toolMessages(messages);
-  assert.match(result.content, /^Error: there is no tool named "fly_to_moon"/);
-  assert.match(result.content, /calculator/, "list the real tools");
+
+  const result = toolResults(messages)[0].content;
+  assert.match(result, /^Error: there is no tool named "fly_to_moon"/);
+  assert.match(result, /calculator/, "list the tools that do exist");
 });
 
 test("Task 4: broken JSON gives an error, not a crash", async () => {
-  const model = fakeModel([asks(call("1", "calculator", "{a: 1, b:")), answer("Sorry")]);
+  const brokenCall = { id: "1", type: "function", function: { name: "calculator", arguments: "{a: 1, b:" } };
+  const model = fakeModel([askForTools([brokenCall]), finalAnswer("Sorry")]);
   const messages = [{ role: "user", content: "1+1" }];
+
   await runAgent(messages, tools, model);
-  const [result] = toolMessages(messages);
-  assert.match(result.content, /^Error/);
+
+  const result = toolResults(messages)[0].content;
+  assert.match(result, /^Error/);
 });
 
 test("Task 4: a tool that crashes gives an error, not a crash", async () => {
-  const explode = {
+  const explodingTool = {
     definition: { type: "function", function: { name: "explode", description: "Always fails" } },
-    run: () => { throw new Error("boom"); },
+    run: () => {
+      throw new Error("boom");
+    },
   };
-  const model = fakeModel([asks(call("1", "explode", {})), answer("Sorry")]);
+  const model = fakeModel([askForTools([toolCall("1", "explode", {})]), finalAnswer("Sorry")]);
   const messages = [{ role: "user", content: "explode" }];
-  await runAgent(messages, [explode], model);
-  const [result] = toolMessages(messages);
-  assert.equal(result.content, 'Error: tool "explode" failed: boom');
+
+  await runAgent(messages, [explodingTool], model);
+
+  const result = toolResults(messages)[0].content;
+  assert.equal(result, 'Error: tool "explode" failed: boom');
 });
 
-// ---- Task 15, only once tools/read_note.js exists ----
+// ---- Task 15: runs only once tools/read_note.js exists ----
+
 const hasReadNote = existsSync(new URL("./tools/read_note.js", import.meta.url));
+
 test("Task 15: read_note reads notes and refuses everything else", { skip: !hasReadNote }, async () => {
-  const { run } = await import("./tools/read_note.js");
-  assert.match(await run({ fileName: "welcome.txt" }), /Welcome/);
-  assert.match(await run({}), /welcome\.txt/, "with no file name, list the notes");
+  const readNote = await import("./tools/read_note.js");
+
+  assert.match(await readNote.run({ fileName: "welcome.txt" }), /Welcome/);
+  assert.match(await readNote.run({}), /welcome\.txt/, "with no file name, list the notes");
+
   for (const fileName of ["../../.env", "../agent.js", "/etc/passwd", "notes.md"]) {
-    assert.match(await run({ fileName }), /^Error/, `${fileName} must be refused`);
+    assert.match(await readNote.run({ fileName: fileName }), /^Error/, fileName + " must be refused");
   }
 });

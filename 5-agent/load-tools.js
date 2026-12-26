@@ -1,18 +1,19 @@
-// Loads every tool file in tools/. Files whose name starts with _ are skipped:
-// those are the template and helpers, not tools.
+// Loads every tool in the tools/ folder, so you never edit a list by hand.
+// Files that start with _ are skipped: _template.js and helpers are not tools.
 
 import { readdirSync } from "node:fs";
 
-const folder = new URL("./tools/", import.meta.url);
-
 export async function loadTools() {
-  const files = readdirSync(folder).filter(
-    (file) => file.endsWith(".js") && !file.startsWith("_"),
-  );
+  const toolsFolder = new URL("./tools/", import.meta.url); // tools/ next to this file
   const tools = [];
-  for (const file of files) {
-    const tool = await import(new URL(file, folder));
-    tools.push({ file, definition: tool.definition, run: tool.run });
+
+  for (const file of readdirSync(toolsFolder)) {
+    if (!file.endsWith(".js") || file.startsWith("_")) {
+      continue; // not a tool, skip it
+    }
+    const tool = await import("./tools/" + file); // gives { definition, run }
+    tools.push({ file: file, definition: tool.definition, run: tool.run });
   }
+
   return tools;
 }
