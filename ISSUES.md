@@ -338,4 +338,3 @@ These use `fetch()`, just like `llm.js`. Always **check `response.ok`**, because
 - [ ] I tried my test question with the real agent and pasted the output in my PR
 - [ ] My tool's `description` clearly says **what** it does and **when** to use it
 - [ ] My tool always returns a **string** and never crashes on bad input
-- [ ] I commented my code so a classmate can follow it
